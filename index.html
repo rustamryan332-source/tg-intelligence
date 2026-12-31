@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TG Intelligence</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1524;color:#edf3ff;font:16px system-ui,Arial}
+main{max-width:720px;margin:40px auto;padding:20px}.panel{background:#172438;border:1px solid #2a3c56;border-radius:18px;padding:24px}
+h1{margin:0 0 8px;font-size:28px}.muted{color:#aab8ca}.search{display:flex;gap:10px;margin:24px 0}
+input{flex:1;min-width:0;padding:14px;border-radius:10px;border:1px solid #40536d;background:#0d192b;color:white;font-size:16px}
+button{border:0;border-radius:10px;padding:0 20px;background:#2798df;color:white;font-weight:700;font-size:16px}
+button:disabled{opacity:.6}.result{margin-top:20px;line-height:1.55}.item{padding:12px 0;border-bottom:1px solid #2a3c56;overflow-wrap:anywhere}
+.key{color:#9fb1c8;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+a{color:#72c6ff}.notice{font-size:13px;color:#aab8ca;margin-top:18px}
+img{max-width:120px;border-radius:12px;margin:12px 0}
+@media(max-width:520px){main{margin:10px auto}.search{flex-direction:column}button{padding:14px}}
+</style></head>
+<body><main><section class="panel">
+<h1>🔎 TG Intelligence</h1>
+<div class="muted">Поиск только по общедоступным данным Telegram</div>
+<form class="search" id="form"><input id="username" placeholder="@username" autocomplete="off" required><button id="submit">Найти</button></form>
+<div id="result" class="result" aria-live="polite"></div>
+<div class="notice">Инструмент не получает доступ к приватным сообщениям, скрытым телефонам или IP-адресам. Результат зависит от того, что Telegram публикует без авторизации.</div>
+</section></main>
+<script>
+const form=document.getElementById('form'), input=document.getElementById('username'), result=document.getElementById('result'), btn=document.getElementById('submit');
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+form.addEventListener('submit',async e=>{
+ e.preventDefault(); btn.disabled=true; result.textContent='Проверяю публичную страницу Telegram…';
+ try{
+  const name=input.value.trim().replace(/^@/,'');
+  const r=await fetch('/api/lookup/'+encodeURIComponent(name));
+  const d=await r.json(); if(!r.ok) throw new Error(d.detail||'Ошибка поиска');
+  result.innerHTML=`<div class="item"><div class="key">Username</div><b>${esc(d.username)}</b></div>
+  <div class="item"><div class="key">Публичная ссылка</div><a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url)}</a></div>
+  <div class="item"><div class="key">Заголовок страницы</div>${d.title?esc(d.title):'Не опубликован'}</div>
+  <div class="item"><div class="key">Описание</div>${d.description?esc(d.description):'Не опубликовано'}</div>
+  ${d.public_image_url?`<img src="${esc(d.public_image_url)}" alt="Публичное изображение страницы">`:''}
+  <p>${esc(d.note)}</p><div class="item"><div class="key">Ограничения</div><ul>${d.limitations.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`;
+ }catch(err){result.textContent='Ошибка: '+err.message;}
+ finally{btn.disabled=false;}
+});
+</script></body></html>
